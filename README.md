@@ -1,39 +1,115 @@
-![logo_ironhack_blue 7](https://user-images.githubusercontent.com/23629340/40541063-a07a0a8a-601a-11e8-91b5-2f13e4e6b441.png)
+# Fake News Classification with NLP
 
-# PROJECT | Natural Language Processing Challenge
+## 1. About the Project
 
-## Introduction
+This project explores different Natural Language Processing approaches for classifying news articles as **fake (0)** or **real (1)**. The work starts with traditional text representations such as Bag of Words and TF-IDF, then moves to pretrained word embeddings and transfer learning with DistilBERT.
 
-Learning how to process text is a skill required for Data Scientists/AI Engineers. 
+The main goal is not only to achieve high accuracy, but also to compare how different feature extraction methods and classifiers affect performance.
 
-In this project, you will put these skills into practice to identify whether a news headline is real or fake news.
+## 2. Problem Statement
 
-## Project Overview
+- **Input:** News title and article text
+- **Output:** `0` for fake news or `1` for real news
+- **Goal:** Train and compare several NLP classification models, select the strongest approach, and use it for prediction and deployment
+- **Evaluation focus:** Test accuracy and comparison across different text representations and classifiers
 
-In the file `dataset/data.csv`, you will find a dataset containing news articles with the following columns:
+## 3. Dataset and Data Preparation
 
-- **`label`**: 0 if the news is fake, 1 if the news is real.
-- **`title`**: The headline of the news article.
-- **`text`**: The full content of the article.
-- **`subject`**: The category or topic of the news.
-- **`date`**: The publication date of the article.
+The dataset contains the following columns:
 
-Your goal is to build a classifier that is able to distinguish between the two.
+- `label` – target variable: `0` fake, `1` real
+- `title` – news headline
+- `text` – full article text
+- `subject` – article category
+- `date` – publication date
 
-Once you have a classifier built, then use it to predict the labels for `dataset/validation_data.csv`. Generate a new file
-where the label `2` has been replaced by `0` (fake) or `1` (real) according to your model. Please respect the original file format, 
-do not include extra columns, and respect the column separator. 
+During EDA, several strong source-specific patterns were found. In particular, `subject` was directly associated with the label, and the word `Reuters` was strongly correlated with real-news samples. To reduce data leakage and make the task more meaningful, the following steps were applied:
 
-Please ensure to split the `data.csv` into **training** and **test** datasets before using it for model training or evaluation.
+- removed the `subject` feature from model input
+- removed Reuters markers, URLs, usernames, and HTML content
+- combined `title` and `text` into one `content` field
+- removed exact duplicate title-text pairs
+- used a stratified 80/20 train-test split
 
-## Guidance
+After cleaning, the dataset contained **36,429 samples**, split into **29,143 training samples** and **7,286 test samples**.
 
-Like in a real life scenario, you are able to make your own choices and text treatment.
-Use the techniques you have learned and the common packages to process this data and classify the text.
+## 4. Feature Extraction and Models
 
-## Deliverables
+Seven main models were compared:
 
-1. **Python Code:** Provide well-documented Python code that conducts the analysis.
-2. **Predictions:** A csv file in the same format as `validation_data.csv` but with the predicted labels (0 or 1)
-3. **Accuracy estimation:** Provide the teacher with your estimation of how your model will perform.
-4. **Presentation:** You will present your model in a 10-minute presentation. Your teacher will provide further instructions.
+| Model | Feature Extraction | Classifier | Test Accuracy |
+|---|---|---|---:|
+| Model 1 | Bag of Words | Logistic Regression | 98.59% |
+| Model 2 | Bag of Words | Multinomial Naive Bayes | 94.65% |
+| Model 3 | TF-IDF | Logistic Regression | 98.05% |
+| Model 4 | TF-IDF + N-grams | Logistic Regression | 98.02% |
+| Model 5 | TF-IDF + N-grams | Linear SVM | 99.15% |
+| Model 6 | GloVe average embeddings | Logistic Regression | 95.14% |
+| Model 7 | DistilBERT transfer learning | DistilBERT classifier | **99.97%** |
+
+## 5. Key Findings
+
+- **Linear SVM with TF-IDF + N-grams** was the strongest traditional machine-learning approach, reaching **99.15% test accuracy**.
+- Adding N-grams did not significantly improve Logistic Regression, showing that more features do not always lead to better performance.
+- GloVe embeddings produced a compact semantic representation, but averaging word vectors lost word order and some article-specific information.
+- Fine-tuned **DistilBERT** achieved the best result at **99.97% test accuracy**.
+
+The very high DistilBERT score should still be interpreted carefully. The dataset contains strong source and writing-style patterns, so evaluation on external or time-separated news data would be useful to confirm real-world generalization.
+
+## 6. Saved Models and Reproducibility
+
+To avoid retraining and support later deployment, the project saves:
+
+- BoW, TF-IDF, and N-gram vectorizers
+- Logistic Regression, Naive Bayes, Linear SVM, and GloVe-based classifiers
+- GloVe configuration metadata
+- fine-tuned DistilBERT model and tokenizer
+- label mapping and evaluation results
+
+The DistilBERT model can therefore be loaded directly for evaluation, prediction, or deployment without repeating fine-tuning.
+
+## 7. Project Structure
+
+```text
+project-nlp-challenge/
+├── dataset/                     # Training and validation data
+├── saved_models/                # Saved traditional and DistilBERT models
+├── distilbert_results/          # Hugging Face training checkpoints
+├── nlp_news_classification.ipynb
+├── 02_prediction.ipynb          # Validation prediction workflow
+├── text_preprocessing.py        # Text cleaning functions
+├── feature_extraction.py        # GloVe embedding helper
+├── model_results.csv            # Model comparison results
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## 8. Tech Stack
+
+- Python
+- pandas / NumPy
+- NLTK
+- scikit-learn
+- Gensim / GloVe
+- Hugging Face Transformers
+- PyTorch
+- Google Colab
+
+## 9. Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+For DistilBERT fine-tuning, the project was run in Google Colab with GPU acceleration.
+
+## 10. Next Steps
+
+- deploy the final classifier with a simple web interface
+- test the model on external news data to better evaluate generalization
+- compare performance on the additional alternative validation datasets
+
+## 11. Author
+
+- Shan Wang – https://github.com/shaniewill
